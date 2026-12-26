@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bulk CIN &amp; LLPIN Checker | FileSure</title>
+<link rel="stylesheet" href="/src/index.css">
+<script type="module" src="/src/main.ts"></script>
+</head>
+<body>
+<header><nav class="wrap">
+<a class="brand" href="./" aria-label="FileSure checker home"><span class="logo" aria-hidden="true"></span>FileSure</a>
+<button id="help"><i data-lucide="circle-help"></i>How it works</button>
+<a class="site" href="https://www.filesure.in/" target="_blank" rel="noopener">Visit FileSure <i data-lucide="arrow-up-right"></i></a>
+</nav></header>
+<main class="wrap">
+<section class="intro">
+<h1>Bulk CIN &amp; LLPIN Checker</h1>
+<p>Check the format of Indian company and LLP identifiers in one go.</p>
+</section>
+<section class="panel entry" aria-label="Identifier input">
+<div class="tools">
+<button id="paste" aria-pressed="true"><i data-lucide="clipboard-list"></i>Paste list</button>
+<button id="upload" aria-pressed="false"><i data-lucide="upload"></i>Upload file</button>
+<button id="sample"><i data-lucide="flask-conical"></i>Try sample</button>
+</div>
+<div class="content">
+<div id="pastePane">
+<div class="label"><label for="ids">Enter CINs or LLPINs</label><button id="clear" hidden>Clear list</button></div>
+<p id="hint">One identifier per line. You can mix CINs and LLPINs.</p>
+<div class="editor"><div id="numbers" aria-hidden="true"></div>
+<textarea wrap="off" autocomplete="off" autocapitalize="characters" spellcheck="false" id="ids" aria-describedby="hint" placeholder="U62013MH2023PTC411571&#10;AAA-0001&#10;L17110MH1973PLC019786"></textarea>
+<span id="count">0 identifiers</span></div>
+</div>
+<div id="filePane" hidden>
+<button id="browse"><i data-lucide="file-up"></i>Choose or drop a CSV or TXT file</button>
+<input hidden type="file" id="file" accept=".csv,.txt">
+<p>Use one identifier per line in TXT or select columns from a CSV.</p>
+<div id="mapping" hidden><label>Identifier <select id="column"></select></label> <label>Expected name <select id="names"></select></label>
+<label><input type="checkbox" id="heading"> First row contains headings</label>
+<p id="preview"></p><button id="importRows">Use selected columns</button></div>
+</div>
+<p role="alert" id="error"></p>
+<div class="actions"><span><i data-lucide="lock-keyhole"></i>Processed locally in your browser</span>
+<button class="primary" id="run">Check identifiers <i data-lucide="arrow-right"></i></button></div>
+</div>
+</section>
+<div role="status" id="notice"></div>
+<section class="panel" id="results" hidden>
+<div class="resultHead"><h2 tabindex="-1" id="summary">Results</h2><button id="export"><i data-lucide="download"></i>Export CSV</button></div>
+<p>Format check only. Registry match and entity status are unchecked for every row.</p>
+<div id="filters" aria-label="Filter results" role="group"></div>
+<table role="table" aria-label="Format results"><thead><tr><th>Line</th><th>Identifier</th><th>Format</th><th>Details</th><th>Edit</th></tr></thead><tbody></tbody></table>
+<p id="none" hidden>No rows match this filter. Select All to see the full list.</p>
+<div id="pager"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
+</section>
+<section class="guide"><h2>Format reference</h2>
+<div class="panel examples">
+<div><h3>CIN <small>21 characters</small></h3>
+<code><b>U</b><b>62013</b><b>MH</b><b>2023</b><b>PTC</b><b>411571</b></code>
+<div class="key"><span>Listing</span><span>Activity</span><span>State / ROC</span><span>Year</span><span>Class</span><span>Registration</span></div>
+</div>
+<div><h3>LLPIN <small>8 characters</small></h3>
+<code><b>AAA</b><b>-</b><b>0001</b></code>
+<div class="key"><span>3 letters</span><span>Hyphen</span><span>4 digits</span></div>
+</div>
+</div></section>
+</main>
+<dialog aria-labelledby="title"><form method="dialog"><button aria-label="Close help"><i data-lucide="x"></i></button></form>
+<h2 id="title">How it works</h2>
+<p>Paste one identifier per line or import a TXT or CSV file. Importing replaces the current list. Blank lines are skipped. Leading zeros and duplicates are preserved.</p>
+<p>Choose Check identifiers or press Ctrl + Enter (⌘ + Enter on Mac). Use Needs attention to find errors and unfamiliar codes. Edit takes you to the original line. Check again after changes.</p>
+<p>Only the format is checked. Verify the registered name and dated status with MCA before relying on an identifier. Expected names are for reference.</p>
+</dialog>
+</body></html>
