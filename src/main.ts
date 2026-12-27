@@ -1,10 +1,11 @@
+import { decode } from "./results.ts"
 import "@fontsource-variable/geist/index.css"
 import "@fontsource-variable/geist-mono/index.css"
 import Papa from "papaparse"
-import { createIcons, CircleHelp, ArrowUpRight, Check, ClipboardList, Upload, FlaskConical, FileUp, LockKeyhole, ArrowRight, Download, X } from "lucide"
+import { createIcons, CircleHelp, ArrowUpRight, Check, ClipboardList, Upload, FlaskConical, FileUp, LockKeyhole, ArrowRight, Copy, Download, X } from "lucide"
 import type { FormatResult } from "./validation.ts"
 
-createIcons({icons:{CircleHelp, ArrowUpRight, Check, ClipboardList, Upload, FlaskConical, FileUp, LockKeyhole, ArrowRight, Download, X},attrs:{"aria-hidden":"true"}})
+createIcons({icons:{CircleHelp, ArrowUpRight, Check, ClipboardList, Upload, FlaskConical, FileUp, LockKeyhole, ArrowRight, Copy, Download, X},attrs:{"aria-hidden":"true"}})
 const el = (id:string) => document.getElementById(id)!
 const button = (id:string) => el(id) as HTMLButtonElement
 const ids = el("ids") as HTMLTextAreaElement
@@ -20,11 +21,38 @@ let offsets = [0]
 let page = 0
 let focusResults = false
 let pendingCount = 0
+let invalidText = ""
+let copyTimer = 0
+const copyInvalid = button("copyInvalid")
+const copyLabel = el("copyLabel")
+
+copyInvalid.onclick = async () => {
+  const token = revision
+  copyInvalid.disabled = true
+  el("notice").textContent = ""
+  try {
+    await navigator.clipboard.writeText(invalidText)
+    if (token !== revision) return
+    copyLabel.textContent = "Copied"
+    copyTimer = window.setTimeout(() => {
+      copyLabel.textContent = "Copy invalid"
+      copyInvalid.disabled = false
+    },1600)
+  } catch {
+    if (token !== revision) return
+    copyInvalid.disabled = false
+    el("notice").textContent = "Could not copy. Check browser clipboard permissions and try again."
+  }
+}
 
 button("help").onclick = () => document.querySelector("dialog")!.showModal()
 
 function invalidate() {
   revision++
+  clearTimeout(copyTimer)
+  invalidText = ""
+  copyInvalid.disabled = true
+  copyLabel.textContent = "Copy invalid"
   worker?.terminate()
   worker = undefined
   el("results").hidden = true
@@ -48,7 +76,7 @@ gutter()
 function refresh() {
   invalidate()
   el("clear").hidden = !ids.value
-  el("sample").hidden = !!ids.value || !el("filePane").hidden
+  el("sample").hidden = !!ids.value.trim() || !el("filePane").hidden
   clearTimeout(pendingCount)
   el("count").textContent = ""
   pendingCount = window.setTimeout(() => {
@@ -160,43 +188,103 @@ function edit(row:FormatResult) {
   ids.scrollTop = Math.max(0,(row.line-3)*28)
   ids.scrollIntoView({block:"center"})
 }
-function display(rows:FormatResult[], pages:number) {
+function label(parent: HTMLElement, text: string, className = "") {
+  const line = document.createElement("div")
+  line.className = className
+  line.textContent = text
+  parent.append(line)
+}
+
+function identifier(row: FormatResult) {
+  const code = document.createElement("code")
+  const margin = row.original.match(/^\p{White_Space}*/u)![0].length
+  let cursor = 0
+  for (const {range,severity} of row.issues) {
+    if (!range) continue
+    const mark = document.createElement("mark")
+    mark.className = severity
+    mark.textContent = row.original.slice(margin + range.start,margin + range.end)
+    code.append(row.original.slice(cursor,margin + range.start),mark)
+    cursor = margin + range.end
+  }
+  code.append(row.original.slice(cursor))
+  return code
+}
+
+function display(rows:(FormatResult & {duplicate:boolean})[], pages:number) {
   const body = document.querySelector("tbody")!
   body.replaceChildren()
   for (const row of rows) {
+    const d = decode(row)
     const tr = body.insertRow()
-    const state = !row.standardFormat ? "Error" : row.issues.length ? "Review" : "Passed"
-    tr.className = state
+    tr.className = "result " + d.status
     tr.insertCell().textContent = String(row.line)
     const identity = tr.insertCell()
-    const code = document.createElement("code")
-    let cursor = 0
-    for (const {range} of row.issues) {
-      if (!range) continue
-      const mark = document.createElement("mark")
-      mark.textContent = row.normalised.slice(range.start,range.end)
-      code.append(row.normalised.slice(cursor,range.start),mark)
-      cursor = range.end
-    }
-    code.append(row.normalised.slice(cursor).replace(/\p{Default_Ignorable_Code_Point}/gu,"⟦hidden⟧"))
-    identity.append(code)
+    const toggle = document.createElement("button")
+    toggle.className = "toggle"
+    toggle.setAttribute("aria-label","Format breakdown for line " + row.line)
+    toggle.append(identifier(row))
+    identity.append(toggle)
+    if (row.duplicate) label(identity,"Duplicate","duplicate")
     const reference = expected[row.line-1]
-    if (reference) identity.append(document.createElement("br"),"Expected · " + reference)
+    if (reference) label(identity,"Expected · " + reference,"secondary")
     const badge = document.createElement("strong")
-    badge.textContent = state
+    badge.textContent = d.status
     tr.insertCell().append(badge)
-    const details = tr.insertCell()
-    if (!row.issues.length) details.textContent = row.kind + " format matches"
-    for (const issue of row.issues) {
-      const message = document.createElement("div")
-      message.textContent = issue.message
-      details.append(message)
+
+    const entity = tr.insertCell()
+    label(entity,[d.entity,d.listing].filter(Boolean).join(" · ") || "—","primaryText")
+    if (d.type) label(entity,d.type,"secondary")
+    const state = tr.insertCell()
+    if (row.kind === "LLPIN") label(state,"Not encoded in LLPIN","secondary")
+    else {
+      label(state,d.state || "—")
+      if (d.year) label(state,"Inc. " + d.year,"secondary")
     }
+    const actions = document.createElement("div")
+    actions.className = "rowActions"
+    tr.insertCell().append(actions)
+    const details = document.createElement("div")
+    for (const issue of row.issues) label(details,issue.message)
+    if (!row.issues.length && d.nic) label(details,"NIC " + d.nic,"secondary")
     const change = document.createElement("button")
     change.textContent = "Edit"
     change.setAttribute("aria-label","Edit line " + row.line)
-    change.onclick = () => edit(row)
-    tr.insertCell().append(change)
+    change.onclick = event => {
+      event.stopPropagation()
+      edit(row)
+    }
+    actions.append(details,change)
+
+    const extra = body.insertRow()
+    extra.className = "breakdown"
+    extra.id = "parts-" + row.line
+    extra.hidden = true
+    const cell = extra.insertCell()
+    cell.colSpan = 6
+    const pills = document.createElement("code")
+    const key = document.createElement("div")
+    key.className = "key"
+    for (const {segment,value,issue} of d.parts) {
+      const pill = document.createElement("b")
+      pill.textContent = value.replace(/\p{Default_Ignorable_Code_Point}/gu,"⟦hidden⟧") || "Missing -"
+      const legend = document.createElement("span")
+      legend.textContent = segment[0]!.toUpperCase() + segment.slice(1)
+      if (issue) {
+        pill.className = legend.className = issue.severity
+        pill.title = issue.message
+      }
+      pills.append(pill)
+      key.append(legend)
+    }
+    cell.append(pills,key)
+    toggle.setAttribute("aria-controls",extra.id)
+    toggle.setAttribute("aria-expanded","false")
+    tr.onclick = () => {
+      extra.hidden = !extra.hidden
+      toggle.setAttribute("aria-expanded",String(!extra.hidden))
+      tr.classList.toggle("expanded",!extra.hidden)
+    }
   }
   el("none").hidden = !!rows.length
   el("pager").hidden = pages <= 1
@@ -269,6 +357,8 @@ function check() {
       total.className = "metric"
       total.textContent = data.counts[0].toLocaleString()
       el("summary").replaceChildren("Results · ", total, " checked")
+      invalidText = data.invalidText
+      copyInvalid.disabled = !invalidText
       filters(data.categories,data.counts)
     } else if (data.action === "download") {
       const link = document.createElement("a")
@@ -279,7 +369,7 @@ function check() {
       button("export").disabled = false
     } else display(data.rows,data.pages)
   }
-  task.postMessage({action:"check",text,names:expected,page,filter:0})
+  task.postMessage({action:"check",text,page,filter:0})
 }
 button("run").onclick = check
 ids.onkeydown = event => {

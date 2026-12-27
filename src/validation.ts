@@ -32,7 +32,7 @@ interface Rule {
   known?: ReadonlySet<string>
 }
 
-const rules: Record<Kind, readonly Rule[]> = {
+export const rules: Record<Kind, readonly Rule[]> = {
   CIN: [
     { segment: "listing", width: 1, pattern: /^[LU]$/, required: "L or U" },
     { segment: "activity", width: 5, pattern: /^[0-9]{5}$/, required: "five digits" },

@@ -22,7 +22,7 @@
 <div class="tools">
 <button id="paste" aria-pressed="true"><i data-lucide="clipboard-list"></i>Paste list</button>
 <button id="upload" aria-pressed="false"><i data-lucide="upload"></i>Upload file</button>
-<button id="sample"><i data-lucide="flask-conical"></i>Try sample</button>
+<button id="sample"><i data-lucide="flask-conical"></i>Load sample</button>
 </div>
 <div class="content">
 <div id="pastePane">
@@ -47,10 +47,14 @@
 </section>
 <div role="status" id="notice"></div>
 <section class="panel" id="results" hidden>
-<div class="resultHead"><h2 tabindex="-1" id="summary">Results</h2><button id="export"><i data-lucide="download"></i>Export CSV</button></div>
+<div class="resultHead"><h2 tabindex="-1" id="summary">Results</h2>
+<div class="resultActions">
+<button id="copyInvalid" disabled><i data-lucide="copy"></i><span id="copyLabel" aria-live="polite">Copy invalid</span></button>
+<button id="export"><i data-lucide="download"></i>Export CSV</button>
+</div></div>
 <p>Format check only. Registry match and entity status are unchecked for every row.</p>
 <div id="filters" aria-label="Filter results" role="group"></div>
-<table role="table" aria-label="Format results"><thead><tr><th>Line</th><th>Identifier</th><th>Format</th><th>Details</th><th>Edit</th></tr></thead><tbody></tbody></table>
+<table role="table" aria-label="Format results"><thead><tr><th>Line</th><th>Identifier</th><th>Status</th><th>Entity &amp; Type</th><th>State &amp; Year</th><th>Details &amp; Action</th></tr></thead><tbody></tbody></table>
 <p id="none" hidden>No rows match this filter. Select All to see the full list.</p>
 <div id="pager"><button id="prev">Previous</button><span id="page"></span><button id="next">Next</button></div>
 </section>
